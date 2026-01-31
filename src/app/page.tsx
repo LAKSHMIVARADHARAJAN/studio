@@ -20,8 +20,19 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Message, ChatSession } from "@/lib/types";
 import { getAIAnswer, getFrequentlyAskedTopics } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Volume2, VolumeX } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Volume2, VolumeX, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function Home() {
   const {
@@ -86,6 +97,16 @@ export default function Home() {
     if (activeChat?.id === chatId) {
       setActiveChat(null);
     }
+  };
+
+  const handleClearHistory = () => {
+    if (isSpeaking) cancel();
+    clearHistory();
+    setActiveChat(null);
+    toast({
+      title: "Chat History Cleared",
+      description: "All your chat sessions have been deleted.",
+    });
   };
 
   const processUserMessage = async (content: string) => {
@@ -187,7 +208,35 @@ export default function Home() {
               activeChatId={activeChat?.id}
             />
           </SidebarContent>
-          <SidebarFooter />
+          <SidebarFooter>
+            {history.length > 0 && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-destructive">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Clear history
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete your chat history.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleClearHistory}
+                      className={buttonVariants({ variant: "destructive" })}
+                    >
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+          </SidebarFooter>
         </Sidebar>
         <SidebarInset className="flex flex-col">
           <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
