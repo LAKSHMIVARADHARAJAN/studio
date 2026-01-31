@@ -15,15 +15,12 @@ import { firebaseConfig } from '@/firebase/config';
 let app: FirebaseApp;
 let db: Firestore;
 
+// Ensure Firebase is initialized, but only once.
 if (!getApps().length) {
-  try {
-    // In a Firebase App Hosting environment, this will be automatically configured.
-    app = initializeApp();
-  } catch (e) {
-    // Fallback for local development or other environments.
-    app = initializeApp(firebaseConfig);
-  }
+  // In a server or local development environment, we initialize with the config.
+  app = initializeApp(firebaseConfig);
 } else {
+  // If already initialized, get the existing app instance.
   app = getApp();
 }
 
