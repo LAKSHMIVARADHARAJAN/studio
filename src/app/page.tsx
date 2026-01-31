@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
@@ -33,6 +34,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { StaffLoginDialog } from '@/components/staff-login-dialog';
+import { useUser, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 export default function Home() {
   const {
@@ -47,7 +51,6 @@ export default function Home() {
   const [isAiResponding, setIsAiResponding] = React.useState(false);
   const [isAutoPlaying, setIsAutoPlaying] = React.useState(false);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
-  const viewportRef = React.useRef<HTMLDivElement>(null);
 
   const { toast } = useToast();
   const {
@@ -64,13 +67,29 @@ export default function Home() {
       setIsAutoPlaying(false);
     }
   });
+  
+  const { user } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+  const [isLoginDialogOpen, setIsLoginDialogOpen] = React.useState(false);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    toast({
+      title: 'Logged Out',
+    });
+    router.push('/');
+  };
 
   React.useEffect(() => {
-    if (viewportRef.current) {
-      viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
+    if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+        if (viewport) {
+            viewport.scrollTop = viewport.scrollHeight;
+        }
     }
   }, [activeChat?.messages, isAiResponding]);
-  
+
   const handleNewChat = () => {
     if (isSpeaking) cancel();
     setActiveChat(null);
@@ -113,7 +132,6 @@ export default function Home() {
 
     setIsAiResponding(true);
 
-    // Create a new chat if one isn't active
     if (!currentChat) {
       currentChat = {
         id: crypto.randomUUID(),
@@ -124,12 +142,10 @@ export default function Home() {
       addToHistory(currentChat);
     }
 
-    // Update active chat with user message
     const updatedMessages = [...currentChat.messages, userMessage];
     const updatedChat = { ...currentChat, messages: updatedMessages };
     setActiveChat(updatedChat);
 
-    // Get AI response
     const aiResponseContent = await getAIAnswer(content);
     const aiMessage: Message = {
       id: crypto.randomUUID(),
@@ -137,7 +153,6 @@ export default function Home() {
       content: aiResponseContent,
     };
 
-    // Update chat with AI response
     const finalMessages = [...updatedMessages, aiMessage];
     const finalChat = { ...updatedChat, messages: finalMessages };
     
@@ -234,39 +249,47 @@ export default function Home() {
           </SidebarFooter>
         </Sidebar>
         <SidebarInset className="flex flex-col">
-          <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
+           <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
             <SidebarTrigger />
             <h1 className="text-lg font-semibold">CampusConnect AI</h1>
-            <div className="ml-auto">
-              {speechEnabled && (
-                <Button variant="ghost" size="icon" onClick={toggleAutoplay} aria-label="Toggle auto-play">
-                  {isAutoPlaying ? <Volume2 className="h-5 w-5"/> : <VolumeX className="h-5 w-5" />}
-                </Button>
-              )}
+            <div className="ml-auto flex items-center gap-4">
+                {user ? (
+                    <>
+                        <Button variant="ghost" onClick={() => router.push('/staff/dashboard')}>Dashboard</Button>
+                        <Button variant="outline" onClick={handleLogout}>Logout</Button>
+                    </>
+                ) : (
+                    <Button variant="ghost" onClick={() => setIsLoginDialogOpen(true)}>Staff Portal</Button>
+                )}
+                {speechEnabled && (
+                    <Button variant="ghost" size="icon" onClick={toggleAutoplay} aria-label="Toggle auto-play">
+                        {isAutoPlaying ? <Volume2 className="h-5 w-5"/> : <VolumeX className="h-5 w-5" />}
+                    </Button>
+                )}
             </div>
           </header>
            <main className="flex-1 overflow-hidden relative">
-            <ScrollArea className="h-full" viewportRef={viewportRef}>
-                <div className="p-4 sm:p-6 space-y-6 pb-24 h-full">
+            <ScrollArea className="h-full" ref={scrollAreaRef}>
+                <div className="p-4 sm:p-6 space-y-6 pb-24 h-full flex flex-col">
                 {!activeChat ? (
                     <WelcomeView onTopicSelect={handleTopicSelect} />
                 ) : (
-                    <>
-                    {activeChat.messages.map((message) => (
-                        <ChatMessage
-                        key={message.id}
-                        message={message}
-                        onSpeak={handleSpeak}
-                        isSpeaking={isSpeaking}
-                        />
-                    ))}
-                    {isAiResponding && (
-                        <ChatMessage
-                        message={{ id: 'thinking', role: 'assistant', content: '...' }}
-                        isThinking
-                        />
-                    )}
-                    </>
+                    <div className="flex-1 space-y-6">
+                      {activeChat.messages.map((message) => (
+                          <ChatMessage
+                          key={message.id}
+                          message={message}
+                          onSpeak={handleSpeak}
+                          isSpeaking={isSpeaking}
+                          />
+                      ))}
+                      {isAiResponding && (
+                          <ChatMessage
+                          message={{ id: 'thinking', role: 'assistant', content: '...' }}
+                          isThinking
+                          />
+                      )}
+                    </div>
                 )}
                 </div>
             </ScrollArea>
@@ -282,6 +305,7 @@ export default function Home() {
            </main>
         </SidebarInset>
       </div>
+      <StaffLoginDialog open={isLoginDialogOpen} onOpenChange={setIsLoginDialogOpen} />
     </SidebarProvider>
   );
 }

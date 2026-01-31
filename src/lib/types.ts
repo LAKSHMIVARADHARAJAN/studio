@@ -10,3 +10,10 @@ export type ChatSession = {
   messages: Message[];
   createdAt: string;
 };
+
+export type Student = {
+    name: string;
+    studentId: string;
+    program: string;
+    grades: Record<string, any>;
+};
