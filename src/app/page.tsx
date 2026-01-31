@@ -259,7 +259,7 @@ export default function Home() {
                         <Button variant="outline" onClick={handleLogout}>Logout</Button>
                     </>
                 ) : (
-                    <Button variant="ghost" onClick={() => setIsLoginDialogOpen(true)}>Staff Portal</Button>
+                    <Button variant="default" onClick={() => setIsLoginDialogOpen(true)}>Staff Portal</Button>
                 )}
                 {speechEnabled && (
                     <Button variant="ghost" size="icon" onClick={toggleAutoplay} aria-label="Toggle auto-play">
@@ -269,7 +269,7 @@ export default function Home() {
             </div>
           </header>
            <main className="flex-1 overflow-hidden relative">
-            <ScrollArea className="h-full" ref={scrollAreaRef}>
+            <ScrollArea className="h-full">
                 <div className="p-4 sm:p-6 space-y-6 pb-24 h-full flex flex-col">
                 {!activeChat ? (
                     <WelcomeView onTopicSelect={handleTopicSelect} />
