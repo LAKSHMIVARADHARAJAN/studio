@@ -5,50 +5,79 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, query } from 'firebase/firestore';
 import { db } from '@/ai/lib/firestore';
 
-export const knowledgeBaseLookup = ai.defineTool(
+// The public collections to be searched.
+const PUBLIC_COLLECTIONS = [
+  'Department_details',
+  'Fees_details',
+  'Scholarship_details',
+  'University_Records',
+  'admission_details',
+];
+
+export const universityInfoLookup = ai.defineTool(
   {
-    name: 'knowledgeBaseLookup',
-    description: 'Searches the university knowledge base for an answer to a given question.',
+    name: 'universityInfoLookup',
+    description: 'Searches the university knowledge base for information on departments, fees, scholarships, admissions, and general university records.',
     inputSchema: z.object({
       question: z.string().describe("The user's question to search for."),
     }),
     outputSchema: z.string(),
   },
   async (input) => {
+    const results: string[] = [];
+    const lowercasedQuestion = input.question.toLowerCase();
+    const questionKeywords = lowercasedQuestion.split(/\s+/).filter(k => k.length > 2); // get keywords
+
     try {
-      const knowledgeCollection = collection(db, 'knowledge');
-      // Simple query: find a document where the 'question' field exactly matches.
-      // For a real app, a more advanced search (like Algolia or a vector DB) would be better.
-      const q = query(knowledgeCollection, where('question', '==', input.question));
+      for (const collectionName of PUBLIC_COLLECTIONS) {
+        const collectionRef = collection(db, collectionName);
+        const snapshot = await getDocs(collectionRef);
+        
+        if (snapshot.empty) {
+          continue;
+        }
 
-      const querySnapshot = await getDocs(q);
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          let documentText = '';
+          let isMatch = false;
 
-      if (!querySnapshot.empty) {
-        // Return the answer from the first matching document.
-        const doc = querySnapshot.docs[0];
-        return doc.data().answer;
+          // Concatenate all string fields into a single searchable text block.
+          Object.values(data).forEach(value => {
+            if (typeof value === 'string') {
+              documentText += value.toLowerCase() + ' ';
+            }
+          });
+
+          // Check if the document text contains any of the question keywords.
+          if (questionKeywords.some(keyword => documentText.includes(keyword))) {
+            isMatch = true;
+          }
+          
+          // Also check if the document text contains the full question for broader matches.
+          if(documentText.includes(lowercasedQuestion)){
+            isMatch = true;
+          }
+
+          if (isMatch) {
+            const formattedResult = `Found in ${collectionName}: ${JSON.stringify(data)}`;
+            results.push(formattedResult);
+          }
+        });
       }
 
-      // Try a more flexible query, searching for keywords. This is very basic.
-      // A full-text search solution would be more robust.
-      const allDocsSnapshot = await getDocs(knowledgeCollection);
-      const lowercasedQuestion = input.question.toLowerCase();
-      
-      for (const doc of allDocsSnapshot.docs) {
-        const docQuestion = doc.data().question?.toLowerCase();
-        if (docQuestion && lowercasedQuestion.includes(docQuestion)) {
-            return doc.data().answer;
-        }
+      if (results.length > 0) {
+        return `Based on the university's knowledge base, here is what I found:\n${results.join('\n')}`;
       }
 
     } catch (error) {
-      console.error('Error querying knowledge base:', error);
-      return `An error occurred while searching our knowledge base.`;
+      console.error('Error querying university knowledge base:', error);
+      return `An error occurred while searching our knowledge base. Please check the Firestore setup and security rules. Error: ${error instanceof Error ? error.message : String(error)}`;
     }
     
-    return 'No specific information found.';
+    return 'No specific information was found in the university knowledge base regarding that question.';
   }
 );

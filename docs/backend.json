@@ -1,24 +1,92 @@
 {
   "entities": {
-    "Knowledge": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Knowledge",
+    "Department": {
+      "title": "Department",
+      "description": "Represents an academic department.",
       "type": "object",
-      "description": "Represents a piece of knowledge for the chatbot, structured as a question-and-answer pair.",
       "properties": {
-        "question": {
-          "type": "string",
-          "description": "The question or topic."
-        },
-        "answer": {
-          "type": "string",
-          "description": "The answer or information related to the question."
-        }
+        "name": { "type": "string", "description": "The name of the department." },
+        "description": { "type": "string", "description": "A description of the department." }
       },
-      "required": [
-        "question",
-        "answer"
-      ]
+      "required": ["name"]
+    },
+    "Fee": {
+      "title": "Fee",
+      "description": "Represents a fee for a program.",
+      "type": "object",
+      "properties": {
+        "program": { "type": "string", "description": "The academic program." },
+        "amount": { "type": "string", "description": "The fee amount as a string (e.g., '$10,000 per year')." },
+        "details": { "type": "string", "description": "Additional details about the fee." }
+      },
+      "required": ["program", "amount"]
+    },
+    "Scholarship": {
+      "title": "Scholarship",
+      "description": "Represents a scholarship.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the scholarship." },
+        "eligibility": { "type": "string", "description": "Eligibility criteria." },
+        "amount": { "type": "string", "description": "The scholarship amount or details." }
+      },
+      "required": ["name", "eligibility"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "Represents a staff member.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "department": { "type": "string" },
+        "role": { "type": "string" }
+      },
+      "required": ["name", "email"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Represents a student's private data.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "studentId": { "type": "string" },
+        "program": { "type": "string" },
+        "grades": { "type": "object" }
+      },
+      "required": ["name", "studentId"]
+    },
+    "UniversityRecord": {
+      "title": "University Record",
+      "description": "A generic university record.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "details": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "Admission": {
+      "title": "Admission",
+      "description": "Represents admission details for a program.",
+      "type": "object",
+      "properties": {
+        "program": { "type": "string" },
+        "requirements": { "type": "string" },
+        "deadline": { "type": "string", "format": "date" }
+      },
+      "required": ["program", "requirements"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "Represents a chat session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "messages": { "type": "array" }
+      },
+      "required": ["userId"]
     }
   },
   "auth": {
@@ -28,23 +96,37 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/knowledge/{knowledgeId}",
-        "definition": {
-          "entityName": "Knowledge",
-          "schema": {
-            "$ref": "#/backend/entities/Knowledge"
-          },
-          "description": "Stores the knowledge base for the chatbot.",
-          "params": [
-            {
-              "name": "knowledgeId",
-              "description": "Unique identifier for the knowledge document."
-            }
-          ]
-        }
-      }
-    ]
+    "/Department_details/{departmentId}": {
+        "schema": { "$ref": "#/entities/Department" },
+        "description": "Stores details about academic departments."
+    },
+    "/Fees_details/{feeId}": {
+        "schema": { "$ref": "#/entities/Fee" },
+        "description": "Stores details about tuition and other fees."
+    },
+    "/Scholarship_details/{scholarshipId}": {
+        "schema": { "$ref": "#/entities/Scholarship" },
+        "description": "Stores details about available scholarships."
+    },
+    "/Staff_Credentials/{staffId}": {
+        "schema": { "$ref": "#/entities/Staff" },
+        "description": "Stores private credentials for staff members. Document ID should be the user's UID."
+    },
+    "/Student_Private_Data/{studentId}": {
+        "schema": { "$ref": "#/entities/Student" },
+        "description": "Stores private data for students. Document ID should be the user's UID."
+    },
+    "/University_Records/{recordId}": {
+        "schema": { "$ref": "#/entities/UniversityRecord" },
+        "description": "Stores general university records."
+    },
+    "/admission_details/{admissionId}": {
+        "schema": { "$ref": "#/entities/Admission" },
+        "description": "Stores details about admissions."
+    },
+    "/chats/{chatId}": {
+        "schema": { "$ref": "#/entities/Chat" },
+        "description": "Stores user chat histories. Access should be restricted to the owner."
+    }
   }
 }

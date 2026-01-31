@@ -13,7 +13,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { knowledgeBaseLookup } from '@/ai/tools/knowledge-base';
+import { universityInfoLookup } from '@/ai/tools/knowledge-base';
 
 const AnswerQuestionInputSchema = z.object({
   question: z.string().describe('The question to answer.'),
@@ -33,10 +33,11 @@ const answerQuestionPrompt = ai.definePrompt({
   name: 'answerQuestionPrompt',
   input: {schema: AnswerQuestionInputSchema},
   output: {schema: AnswerQuestionOutputSchema},
-  tools: [knowledgeBaseLookup],
-  prompt: `You are a helpful university chatbot. First, use the knowledgeBaseLookup tool to see if an answer exists for the user's question in the knowledge base.
-If the tool returns a specific answer, use that information to respond to the user.
-If the tool returns "No specific information found.", then answer the question based on your general knowledge.
+  tools: [universityInfoLookup],
+  prompt: `You are a helpful university chatbot. First, use the universityInfoLookup tool to see if an answer exists for the user's question in the university's knowledge base.
+The knowledge base contains information about departments, fees, scholarships, admissions, and general university records.
+If the tool returns specific information, use that information to formulate a comprehensive and helpful response to the user.
+If the tool returns "No specific information was found...", then answer the question based on your general knowledge.
 
 Question: {{{question}}}`,
 });
