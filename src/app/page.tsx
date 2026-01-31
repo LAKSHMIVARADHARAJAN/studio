@@ -1,3 +1,243 @@
+"use client";
+
+import * as React from "react";
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarTrigger,
+  SidebarInset,
+  SidebarHeader,
+  SidebarContent,
+  SidebarFooter,
+} from "@/components/ui/sidebar";
+import { useChatHistory } from "@/hooks/use-chat-history";
+import { useSpeech } from "@/hooks/use-speech";
+import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
+import { WelcomeView } from "@/components/welcome-view";
+import { ChatMessage } from "@/components/chat-message";
+import { ChatInputForm } from "@/components/chat-input-form";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import type { Message, ChatSession } from "@/lib/types";
+import { getAIAnswer, getFrequentlyAskedTopics } from "@/app/actions";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Volume2, VolumeX } from "lucide-react";
+
 export default function Home() {
-  return <></>;
+  const {
+    history,
+    addToHistory,
+    updateHistoryEntry,
+    deleteHistoryEntry,
+    clearHistory,
+  } = useChatHistory();
+
+  const [activeChat, setActiveChat] = React.useState<ChatSession | null>(null);
+  const [isAiResponding, setIsAiResponding] = React.useState(false);
+  const [topics, setTopics] = React.useState<string[]>([]);
+  const [isAutoPlaying, setIsAutoPlaying] = React.useState(false);
+  const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+
+  const { toast } = useToast();
+  const {
+    isListening,
+    transcript,
+    startListening,
+    stopListening,
+    isSpeaking,
+    speak,
+    cancel,
+    speechEnabled,
+  } = useSpeech({
+    onEnd: () => {
+      setIsAutoPlaying(false);
+    }
+  });
+
+  React.useEffect(() => {
+    const fetchTopics = async () => {
+      const fetchedTopics = await getFrequentlyAskedTopics();
+      setTopics(fetchedTopics);
+    };
+    fetchTopics();
+  }, []);
+
+  React.useEffect(() => {
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    }
+  }, [activeChat?.messages]);
+  
+  const handleNewChat = () => {
+    if (isSpeaking) cancel();
+    setActiveChat(null);
+  };
+
+  const handleSelectChat = (chatId: string) => {
+    if (isSpeaking) cancel();
+    const chat = history.find((c) => c.id === chatId);
+    if (chat) {
+      setActiveChat(chat);
+    }
+  };
+
+  const handleDeleteChat = (chatId: string) => {
+    deleteHistoryEntry(chatId);
+    if (activeChat?.id === chatId) {
+      setActiveChat(null);
+    }
+  };
+
+  const processUserMessage = async (content: string) => {
+    if (isAiResponding) return;
+
+    let currentChat = activeChat;
+    const userMessage: Message = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content,
+    };
+
+    setIsAiResponding(true);
+
+    // Create a new chat if one isn't active
+    if (!currentChat) {
+      currentChat = {
+        id: crypto.randomUUID(),
+        title: content.substring(0, 30),
+        messages: [],
+        createdAt: new Date().toISOString(),
+      };
+      addToHistory(currentChat);
+    }
+
+    // Update active chat with user message
+    const updatedMessages = [...currentChat.messages, userMessage];
+    const updatedChat = { ...currentChat, messages: updatedMessages };
+    setActiveChat(updatedChat);
+
+    // Get AI response
+    const aiResponseContent = await getAIAnswer(content);
+    const aiMessage: Message = {
+      id: crypto.randomUUID(),
+      role: "assistant",
+      content: aiResponseContent,
+    };
+
+    // Update chat with AI response
+    const finalMessages = [...updatedMessages, aiMessage];
+    const finalChat = { ...updatedChat, messages: finalMessages };
+    
+    setActiveChat(finalChat);
+    updateHistoryEntry(finalChat);
+    setIsAiResponding(false);
+
+    if (isAutoPlaying) {
+      speak(aiResponseContent);
+    }
+  };
+
+  const handleSendMessage = (message: string) => {
+    if (!message.trim()) return;
+    processUserMessage(message.trim());
+  };
+
+  const handleTopicSelect = (topic: string) => {
+    processUserMessage(topic);
+  };
+  
+  const handleSpeak = (text: string) => {
+    if (isSpeaking) {
+      cancel();
+    }
+    speak(text);
+  };
+
+  const toggleAutoplay = () => {
+    if (!speechEnabled) {
+      toast({
+        title: "Speech Not Supported",
+        description: "Your browser does not support speech synthesis.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const newAutoplayState = !isAutoPlaying;
+    setIsAutoPlaying(newAutoplayState);
+    if (isSpeaking) {
+      cancel();
+    }
+    toast({
+      title: `Auto-play ${newAutoplayState ? 'Enabled' : 'Disabled'}`,
+      description: `AI responses will ${newAutoplayState ? '' : 'not'} be read aloud automatically.`,
+    });
+  }
+
+  return (
+    <SidebarProvider>
+      <div className="flex h-screen w-full bg-background">
+        <Sidebar>
+          <SidebarHeader />
+          <SidebarContent>
+            <ChatHistorySidebar
+              history={history}
+              onSelectChat={handleSelectChat}
+              onNewChat={handleNewChat}
+              onDeleteChat={handleDeleteChat}
+              activeChatId={activeChat?.id}
+            />
+          </SidebarContent>
+          <SidebarFooter />
+        </Sidebar>
+        <SidebarInset className="flex flex-col">
+          <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
+            <SidebarTrigger className="md:hidden" />
+            <h1 className="text-lg font-semibold">CampusConnect AI</h1>
+            <div className="ml-auto">
+              {speechEnabled && (
+                <Button variant="ghost" size="icon" onClick={toggleAutoplay} aria-label="Toggle auto-play">
+                  {isAutoPlaying ? <Volume2 className="h-5 w-5"/> : <VolumeX className="h-5 w-5" />}
+                </Button>
+              )}
+            </div>
+          </header>
+          <main className="flex-1 overflow-hidden">
+            {!activeChat ? (
+              <WelcomeView topics={topics} onTopicSelect={handleTopicSelect} />
+            ) : (
+              <div className="relative h-full">
+                <ScrollArea className="h-full" viewportRef={scrollAreaRef}>
+                  <div className="p-4 sm:p-6 space-y-6 pb-24">
+                    {activeChat.messages.map((message) => (
+                      <ChatMessage
+                        key={message.id}
+                        message={message}
+                        onSpeak={handleSpeak}
+                        isSpeaking={isSpeaking}
+                      />
+                    ))}
+                    {isAiResponding && (
+                       <ChatMessage
+                        message={{ id: 'thinking', role: 'assistant', content: '...' }}
+                        isThinking
+                      />
+                    )}
+                  </div>
+                </ScrollArea>
+                <ChatInputForm
+                  onSendMessage={handleSendMessage}
+                  isSending={isAiResponding}
+                  isListening={isListening}
+                  startListening={startListening}
+                  stopListening={stopListening}
+                  transcript={transcript}
+                  speechEnabled={speechEnabled}
+                />
+              </div>
+            )}
+          </main>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
+  );
 }
