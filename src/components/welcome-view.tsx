@@ -33,7 +33,7 @@ export function WelcomeView({ topics, onTopicSelect }: WelcomeViewProps) {
         </p>
       </div>
 
-      <div className="w-full max-w-3xl pb-8">
+      <div className="w-full max-w-3xl pb-24">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {topics.map((topic, index) => {
              const Icon = topicIcons[topic] || Lightbulb;

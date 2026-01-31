@@ -240,7 +240,7 @@ export default function Home() {
         </Sidebar>
         <SidebarInset className="flex flex-col">
           <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
-            <SidebarTrigger className="md:hidden" />
+            <SidebarTrigger />
             <h1 className="text-lg font-semibold">CampusConnect AI</h1>
             <div className="ml-auto">
               {speechEnabled && (
@@ -250,7 +250,7 @@ export default function Home() {
               )}
             </div>
           </header>
-          <main className="flex-1 overflow-hidden">
+          <main className="flex-1 overflow-hidden relative">
             {!activeChat ? (
               <WelcomeView topics={topics} onTopicSelect={handleTopicSelect} />
             ) : (
@@ -273,17 +273,17 @@ export default function Home() {
                     )}
                   </div>
                 </ScrollArea>
-                <ChatInputForm
-                  onSendMessage={handleSendMessage}
-                  isSending={isAiResponding}
-                  isListening={isListening}
-                  startListening={startListening}
-                  stopListening={stopListening}
-                  transcript={transcript}
-                  speechEnabled={speechEnabled}
-                />
               </div>
             )}
+             <ChatInputForm
+              onSendMessage={handleSendMessage}
+              isSending={isAiResponding}
+              isListening={isListening}
+              startListening={startListening}
+              stopListening={stopListening}
+              transcript={transcript}
+              speechEnabled={speechEnabled}
+            />
           </main>
         </SidebarInset>
       </div>
