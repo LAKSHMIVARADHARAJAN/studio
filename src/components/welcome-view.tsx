@@ -28,7 +28,7 @@ const TOPICS = [
 
 export function WelcomeView({ onTopicSelect }: WelcomeViewProps) {
   return (
-    <div className="flex flex-col items-center justify-center min-h-full p-4 text-center">
+    <div className="flex flex-col items-center justify-center h-full p-4 text-center">
       <div className="flex-grow flex flex-col items-center justify-center">
         <CampusConnectLogo className="h-16 w-16 text-primary mb-4" />
         <h1 className="text-3xl font-bold tracking-tight text-foreground">

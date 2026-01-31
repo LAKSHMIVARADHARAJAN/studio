@@ -270,11 +270,11 @@ export default function Home() {
           </header>
            <main className="flex-1 overflow-hidden relative">
             <ScrollArea className="h-full">
-                <div className="p-4 sm:p-6 space-y-6 pb-24 h-full flex flex-col">
+                <div className="p-4 sm:p-6 space-y-6 pb-24">
                 {!activeChat ? (
                     <WelcomeView onTopicSelect={handleTopicSelect} />
                 ) : (
-                    <div className="flex-1 space-y-6">
+                    <div className="space-y-6">
                       {activeChat.messages.map((message) => (
                           <ChatMessage
                           key={message.id}
