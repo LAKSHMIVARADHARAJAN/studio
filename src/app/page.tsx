@@ -252,7 +252,9 @@ export default function Home() {
           </header>
           <main className="flex-1 overflow-hidden relative">
             {!activeChat ? (
-              <WelcomeView topics={topics} onTopicSelect={handleTopicSelect} />
+              <ScrollArea className="h-full">
+                <WelcomeView topics={topics} onTopicSelect={handleTopicSelect} />
+              </ScrollArea>
             ) : (
               <div className="relative h-full">
                 <ScrollArea className="h-full" viewportRef={scrollAreaRef}>
