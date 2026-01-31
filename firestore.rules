@@ -1,0 +1,214 @@
+/**
+ * This ruleset enforces a security model with two distinct zones: a public information zone and a private user data zone.
+ *
+ * Core Philosophy:
+ * The primary goal is to support a chatbot application by making general university information (like departments, scholarships, and fees) publicly readable by anyone, including unauthenticated users. In contrast, all student-specific data (like results, hall tickets, and chat history) is strictly private and governed by a user-ownership model, ensuring a student can only access their own records.
+ *
+ * Data Structure:
+ * All data is organized hierarchically under a top-level `universities` collection. Publicly accessible information such as `departments`, `scholarships`, and `academicSupport` are stored in subcollections directly under a specific university. Private user data is further nested under the `/universities/{universityId}/students/{studentId}` path, where `{studentId}` is expected to match the authenticated user's UID.
+ *
+ * Key Security Decisions:
+ * - Public Data: General university information is publicly readable (`get`, `list`) to allow the chatbot and any client to fetch it without authentication. All write operations (`create`, `update`, `delete`) to this data from the client-side are disabled to ensure it's only managed by a trusted backend or administrator.
+ * - Private Data: Access to any document under a `/students/{studentId}` path is restricted to the authenticated user whose UID matches the `{studentId}` in the path.
+ * - No User Listing: Listing the entire `/students` collection is explicitly disallowed to protect user privacy and prevent enumeration of all students at a university.
+ *
+ * Denormalization for Authorization:
+ * The data structure effectively uses the document path for authorization. For example, in the path `/students/{studentId}/results/{resultId}`, the `{studentId}` wildcard is used to grant access, avoiding slow and costly `get()` calls to other documents. For new documents created in these private subcollections, rules enforce that an internal `studentId` field must match the `studentId` in the path, ensuring data integrity.
+ *
+ * Structural Segregation:
+ * The ruleset leverages structural segregation by design. Public data (e.g., `/universities/{uid}/departments`) and private data (e.g., `/universities/{uid}/students/{sid}/results`) are kept in entirely separate collection paths. This provides a clear, secure, and performant boundary between public and private information.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     * This is the core of the ownership model.
+     * @param userId The UID to check against the authenticated user.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if a document exists and if the user is the owner.
+     * Used for safe update and delete operations.
+     * @param userId The UID to check against the authenticated user.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates that the `studentId` field within a new document
+     * matches the `studentId` from the document path.
+     * Enforces relational integrity on creation.
+     */
+    function newSubDocIsLinkedToStudent(studentId) {
+      return request.resource.data.studentId == studentId;
+    }
+
+    /**
+     * Validates that the `studentId` field cannot be changed after creation.
+     * Enforces immutability for critical relationship fields on update.
+     */
+    function studentLinkIsImmutable() {
+      return request.resource.data.studentId == resource.data.studentId;
+    }
+
+    /**
+     * Validates that a new Student document is correctly linked to its path IDs.
+     */
+    function newStudentDocIsValid(universityId, studentId) {
+      return request.resource.data.id == studentId && request.resource.data.universityId == universityId;
+    }
+
+    // --------------------------------
+    // Rules
+    // --------------------------------
+
+    /**
+     * @description Controls access to the University documents, which contain public information.
+     * @path /universities/{universityId}
+     * @allow (get) Any user, authenticated or not, can read university details.
+     * @deny (create) No client can create a new university document. This must be done by an admin.
+     * @principle Public read access for general information, with writes restricted to trusted environments.
+     */
+    match /universities/{universityId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+
+      /**
+       * @description Controls access to Department documents.
+       * @path /universities/{universityId}/departments/{departmentId}
+       * @allow (list) Any user can list the departments for a university.
+       * @deny (update) No client can modify department details.
+       * @principle Inherits public-read, admin-write model from its parent.
+       */
+      match /departments/{departmentId} {
+        allow get, list: if true;
+        allow create, update, delete: if false;
+
+        /**
+         * @description Controls access to Fee Structure documents.
+         * @path /universities/{universityId}/departments/{departmentId}/feeStructures/{feeStructureId}
+         * @allow (get) Any user can read the fee structure for a department's program.
+         * @deny (create) No client can add a new fee structure.
+         * @principle Inherits public-read, admin-write model for deeply nested public data.
+         */
+        match /feeStructures/{feeStructureId} {
+          allow get, list: if true;
+          allow create, update, delete: if false;
+        }
+      }
+
+      /**
+       * @description Controls access to Scholarship documents.
+       * @path /universities/{universityId}/scholarships/{scholarshipId}
+       * @allow (list) Any client can list available scholarships.
+       * @deny (delete) No client can delete a scholarship entry.
+       * @principle Public read access for general information, with writes restricted to trusted environments.
+       */
+      match /scholarships/{scholarshipId} {
+        allow get, list: if true;
+        allow create, update, delete: if false;
+      }
+
+      /**
+       * @description Controls access to Academic Support resources.
+       * @path /universities/{universityId}/academicSupport/{academicSupportId}
+       * @allow (get) Any user can retrieve academic support links and info.
+       * @deny (create) No client can add new academic support resources.
+       * @principle Public read access for general information, with writes restricted to trusted environments.
+       */
+      match /academicSupport/{academicSupportId} {
+        allow get, list: if true;
+        allow create, update, delete: if false;
+      }
+
+      /**
+       * @description Controls access to Student documents, the root of all private user data.
+       * @path /universities/{universityId}/students/{studentId}
+       * @allow (create) An authenticated user `auth.uid: 'user123'` can create their own student document at `/students/user123`.
+       * @deny (list) No user can list all students in a university to protect privacy.
+       * @deny (update) A user `auth.uid: 'user123'` cannot update their own student document.
+       * @principle Enforces Self-Creation for a user's primary record and prevents enumeration of other users.
+       */
+      match /students/{studentId} {
+        allow get: if isOwner(studentId);
+        allow list: if false;
+        allow create: if isOwner(studentId) && newStudentDocIsValid(universityId, studentId);
+        allow update: if false; // Disallowed for safety; core student records should be admin-managed.
+        allow delete: if false;
+
+        /**
+         * @description Controls access to a student's private Hall Tickets.
+         * @path /universities/{universityId}/students/{studentId}/hallTickets/{hallTicketId}
+         * @allow (create) A user `auth.uid: 'user123'` can create a hall ticket in their own subcollection `/students/user123/hallTickets`.
+         * @deny (get) A user `auth.uid: 'user456'` cannot get a hall ticket from `/students/user123/hallTickets`.
+         * @principle Restricts access to a user's own data tree using path-based ownership.
+         */
+        match /hallTickets/{hallTicketId} {
+          allow get, list: if isOwner(studentId);
+          allow create: if isOwner(studentId) && newSubDocIsLinkedToStudent(studentId);
+          allow update: if isExistingOwner(studentId) && studentLinkIsImmutable();
+          allow delete: if isExistingOwner(studentId);
+        }
+
+        /**
+         * @description Controls access to a student's private Results.
+         * @path /universities/{universityId}/students/{studentId}/results/{resultId}
+         * @allow (list) A user `auth.uid: 'user123'` can list all their results from `/students/user123/results`.
+         * @deny (update) A user `auth.uid: 'user456'` cannot update results for user 'user123'.
+         * @principle Restricts access to a user's own data tree using path-based ownership.
+         */
+        match /results/{resultId} {
+          allow get, list: if isOwner(studentId);
+          allow create: if isOwner(studentId) && newSubDocIsLinkedToStudent(studentId);
+          allow update: if isExistingOwner(studentId) && studentLinkIsImmutable();
+          allow delete: if isExistingOwner(studentId);
+        }
+
+        /**
+         * @description Controls access to a student's private Bonafide Certificates.
+         * @path /universities/{universityId}/students/{studentId}/bonafideCertificates/{bonafideCertificateId}
+         * @allow (delete) A user `auth.uid: 'user123'` can delete their own certificate from `/students/user123/bonafideCertificates`.
+         * @deny (get) An anonymous user cannot read any certificates.
+         * @principle Restricts access to a user's own data tree using path-based ownership.
+         */
+        match /bonafideCertificates/{bonafideCertificateId} {
+          allow get, list: if isOwner(studentId);
+          allow create: if isOwner(studentId) && newSubDocIsLinkedToStudent(studentId);
+          allow update: if isExistingOwner(studentId) && studentLinkIsImmutable();
+          allow delete: if isExistingOwner(studentId);
+        }
+
+        /**
+         * @description Controls access to a student's private chat history with the bot.
+         * @path /universities/{universityId}/students/{studentId}/chatHistory/{chatHistoryId}
+         * @allow (create) A user `auth.uid: 'user123'` can add messages to their chat history at `/students/user123/chatHistory`.
+         * @deny (list) A user `auth.uid: 'user456'` cannot list the chat history of 'user123'.
+         * @principle Restricts access to a user's own data tree using path-based ownership.
+         */
+        match /chatHistory/{chatHistoryId} {
+          allow get, list: if isOwner(studentId);
+          allow create: if isOwner(studentId) && newSubDocIsLinkedToStudent(studentId);
+          allow update: if isExistingOwner(studentId) && studentLinkIsImmutable();
+          allow delete: if isExistingOwner(studentId);
+        }
+      }
+    }
+  }
+}
