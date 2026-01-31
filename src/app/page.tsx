@@ -195,7 +195,7 @@ export default function Home() {
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen w-full bg-background">
         <Sidebar>
           <SidebarHeader />
