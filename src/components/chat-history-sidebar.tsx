@@ -37,18 +37,12 @@ export function ChatHistorySidebar({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-2">
-        <Button className="w-full" onClick={onNewChat} variant="outline">
-          <Plus className="mr-2 h-4 w-4" />
-          New Chat
-        </Button>
-      </div>
       <div className="flex-1 overflow-y-auto p-2">
         <Collapsible open={isOpen} onOpenChange={setIsOpen}>
           <CollapsibleTrigger className="flex items-center justify-between gap-2 text-sm font-medium w-full p-2 hover:bg-sidebar-accent rounded-md">
             <div className="flex items-center gap-2">
               <History className="h-4 w-4" />
-              <span>Recent Chats</span>
+              <span>Chat History</span>
             </div>
             <ChevronDown
               className={`h-4 w-4 transition-transform ${
@@ -56,8 +50,14 @@ export function ChatHistorySidebar({
               }`}
             />
           </CollapsibleTrigger>
-          <CollapsibleContent>
-            <SidebarGroup className="p-0 pt-2">
+          <CollapsibleContent className="space-y-2 pt-2">
+            <div className="px-2">
+              <Button className="w-full" onClick={onNewChat} variant="outline">
+                <Plus className="mr-2 h-4 w-4" />
+                New Chat
+              </Button>
+            </div>
+            <SidebarGroup className="p-0">
               <SidebarMenu>
                 {history.length > 0 ? (
                   history.map((chat) => (
@@ -85,7 +85,7 @@ export function ChatHistorySidebar({
                   ))
                 ) : (
                   <p className="text-xs text-muted-foreground p-2 text-center">
-                    No chat history yet.
+                    No recent chats.
                   </p>
                 )}
               </SidebarMenu>
