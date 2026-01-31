@@ -2,18 +2,29 @@
 
 import { Card } from "@/components/ui/card";
 import { CampusConnectLogo } from "@/components/icons";
-import { Lightbulb } from "lucide-react";
+import { 
+    Building2,
+    DollarSign,
+    GraduationCap,
+    FileText,
+    Ticket,
+    LifeBuoy,
+    FileBadge 
+} from "lucide-react";
 
 interface WelcomeViewProps {
   onTopicSelect: (topic: string) => void;
 }
 
 const TOPICS = [
-    'What are the admission requirements?',
-    'Tell me about the computer science department.',
-    'What scholarships are available?',
-    'How much is tuition?',
-]
+    { title: 'Department Details', icon: Building2, question: 'Tell me about the available departments.' },
+    { title: 'Fees Details', icon: DollarSign, question: 'What are the fees for different programs?' },
+    { title: 'Scholarship Details', icon: GraduationCap, question: 'Are there any scholarships available?' },
+    { title: 'Admission Details', icon: FileText, question: 'What is the admission process?' },
+    { title: 'Hallticket & Result', icon: Ticket, question: 'How can I get my hall ticket or check my result?' },
+    { title: 'Academic Support', icon: LifeBuoy, question: 'What kind of academic support is offered?' },
+    { title: 'Bonafide Certificate', icon: FileBadge, question: 'How do I apply for a bonafide certificate?' },
+];
 
 export function WelcomeView({ onTopicSelect }: WelcomeViewProps) {
   return (
@@ -28,18 +39,18 @@ export function WelcomeView({ onTopicSelect }: WelcomeViewProps) {
         </p>
       </div>
 
-      <div className="w-full max-w-3xl">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {TOPICS.map((topic, index) => {
-             const Icon = Lightbulb;
+      <div className="w-full max-w-4xl">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {TOPICS.map((topic) => {
+             const Icon = topic.icon;
              return(
             <Card
-              key={index}
-              onClick={() => onTopicSelect(topic)}
+              key={topic.title}
+              onClick={() => onTopicSelect(topic.question)}
               className="p-4 flex flex-col items-start gap-2 cursor-pointer hover:bg-muted/50 hover:shadow-lg transition-all transform hover:-translate-y-1"
             >
                 <Icon className="h-6 w-6 text-primary"/>
-              <h3 className="font-semibold text-left">{topic}</h3>
+              <h3 className="font-semibold text-left">{topic.title}</h3>
             </Card>
           )})}
         </div>
