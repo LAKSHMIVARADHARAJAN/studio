@@ -2,25 +2,20 @@
 
 import { Card } from "@/components/ui/card";
 import { CampusConnectLogo } from "@/components/icons";
-import { Lightbulb, BookOpen, GraduationCap, Banknote, FileText } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 
 interface WelcomeViewProps {
-  topics: string[];
   onTopicSelect: (topic: string) => void;
 }
 
-const topicIcons: { [key: string]: React.ElementType } = {
-    "Admission Details": GraduationCap,
-    "Department Details": BookOpen,
-    "Scholarships": Banknote,
-    "Fee Structure": Banknote,
-    "Hall Ticket and Results": FileText,
-    "Bonafide Certificate": FileText,
-    "Academic Support": Lightbulb,
-};
+const TOPICS = [
+    'What are the admission requirements?',
+    'Tell me about the computer science department.',
+    'What scholarships are available?',
+    'How much is tuition?',
+]
 
-
-export function WelcomeView({ topics, onTopicSelect }: WelcomeViewProps) {
+export function WelcomeView({ onTopicSelect }: WelcomeViewProps) {
   return (
     <div className="flex flex-col items-center justify-center min-h-full p-4 text-center">
       <div className="flex-grow flex flex-col items-center justify-center">
@@ -33,10 +28,10 @@ export function WelcomeView({ topics, onTopicSelect }: WelcomeViewProps) {
         </p>
       </div>
 
-      <div className="w-full max-w-3xl pb-24">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {topics.map((topic, index) => {
-             const Icon = topicIcons[topic] || Lightbulb;
+      <div className="w-full max-w-3xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {TOPICS.map((topic, index) => {
+             const Icon = Lightbulb;
              return(
             <Card
               key={index}

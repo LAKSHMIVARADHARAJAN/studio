@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import type { ChatSession } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { Plus, Trash2, MessageSquare, History } from "lucide-react";
+import { Trash2, MessageSquare, History } from "lucide-react";
 import {
   SidebarGroup,
   SidebarMenu,
@@ -16,7 +15,6 @@ interface ChatHistorySidebarProps {
   history: ChatSession[];
   activeChatId?: string;
   onSelectChat: (id: string) => void;
-  onNewChat: () => void;
   onDeleteChat: (id: string) => void;
 }
 
@@ -24,18 +22,11 @@ export function ChatHistorySidebar({
   history,
   activeChatId,
   onSelectChat,
-  onNewChat,
   onDeleteChat,
 }: ChatHistorySidebarProps) {
   return (
     <div className="flex flex-col h-full">
-      <div className="p-2">
-        <Button className="w-full" onClick={onNewChat} variant="outline">
-          <Plus className="mr-2 h-4 w-4" />
-          New Chat
-        </Button>
-      </div>
-      <div className="flex items-center gap-2 text-sm font-medium p-2 text-muted-foreground">
+       <div className="flex items-center gap-2 text-sm font-medium p-2 text-muted-foreground">
         <History className="h-4 w-4" />
         <span>Chat History</span>
       </div>

@@ -1,10 +1,6 @@
 'use server';
 
 import {
-  generateListOfFrequentlyAskedTopics,
-  FrequentlyAskedTopicsOutput,
-} from '@/ai/flows/generate-list-of-frequently-asked-topics';
-import {
   answerQuestion,
   AnswerQuestionOutput,
 } from '@/ai/flows/generate-answer-to-question';
@@ -13,24 +9,6 @@ import {
   SummarizeChatHistoryOutput,
 } from '@/ai/flows/summarize-chat-history';
 
-export async function getFrequentlyAskedTopics(): Promise<FrequentlyAskedTopicsOutput> {
-  try {
-    const {topics} = await generateListOfFrequentlyAskedTopics();
-    return topics;
-  } catch (error) {
-    console.error('Error generating topics:', error);
-    // Return a hardcoded list as a fallback
-    return [
-      'Admission Details',
-      'Department Details',
-      'Scholarships',
-      'Fee Structure',
-      'Hall Ticket and Results',
-      'Bonafide Certificate',
-      'Academic Support',
-    ];
-  }
-}
 
 export async function getAIAnswer(question: string): Promise<string> {
   try {

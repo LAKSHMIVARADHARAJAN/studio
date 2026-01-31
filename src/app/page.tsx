@@ -18,7 +18,7 @@ import { ChatMessage } from "@/components/chat-message";
 import { ChatInputForm } from "@/components/chat-input-form";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Message, ChatSession } from "@/lib/types";
-import { getAIAnswer, getFrequentlyAskedTopics } from "@/app/actions";
+import { getAIAnswer } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Volume2, VolumeX, Trash2 } from "lucide-react";
@@ -45,9 +45,9 @@ export default function Home() {
 
   const [activeChat, setActiveChat] = React.useState<ChatSession | null>(null);
   const [isAiResponding, setIsAiResponding] = React.useState(false);
-  const [topics, setTopics] = React.useState<string[]>([]);
   const [isAutoPlaying, setIsAutoPlaying] = React.useState(false);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+  const viewportRef = React.useRef<HTMLDivElement>(null);
 
   const { toast } = useToast();
   const {
@@ -66,18 +66,10 @@ export default function Home() {
   });
 
   React.useEffect(() => {
-    const fetchTopics = async () => {
-      const fetchedTopics = await getFrequentlyAskedTopics();
-      setTopics(fetchedTopics);
-    };
-    fetchTopics();
-  }, []);
-
-  React.useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    if (viewportRef.current) {
+      viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
     }
-  }, [activeChat?.messages]);
+  }, [activeChat?.messages, isAiResponding]);
   
   const handleNewChat = () => {
     if (isSpeaking) cancel();
@@ -198,12 +190,15 @@ export default function Home() {
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen w-full bg-background">
         <Sidebar>
-          <SidebarHeader />
+          <SidebarHeader>
+             <Button className="w-full" onClick={handleNewChat}>
+              New Chat
+            </Button>
+          </SidebarHeader>
           <SidebarContent>
             <ChatHistorySidebar
               history={history}
               onSelectChat={handleSelectChat}
-              onNewChat={handleNewChat}
               onDeleteChat={handleDeleteChat}
               activeChatId={activeChat?.id}
             />
@@ -250,34 +245,32 @@ export default function Home() {
               )}
             </div>
           </header>
-          <main className="flex-1 overflow-hidden relative">
-            {!activeChat ? (
-              <ScrollArea className="h-full">
-                <WelcomeView topics={topics} onTopicSelect={handleTopicSelect} />
-              </ScrollArea>
-            ) : (
-              <div className="relative h-full">
-                <ScrollArea className="h-full" viewportRef={scrollAreaRef}>
-                  <div className="p-4 sm:p-6 space-y-6 pb-24">
+           <main className="flex-1 overflow-hidden relative">
+            <ScrollArea className="h-full" viewportRef={viewportRef}>
+                <div className="p-4 sm:p-6 space-y-6 pb-24 h-full">
+                {!activeChat ? (
+                    <WelcomeView onTopicSelect={handleTopicSelect} />
+                ) : (
+                    <>
                     {activeChat.messages.map((message) => (
-                      <ChatMessage
+                        <ChatMessage
                         key={message.id}
                         message={message}
                         onSpeak={handleSpeak}
                         isSpeaking={isSpeaking}
-                      />
+                        />
                     ))}
                     {isAiResponding && (
-                       <ChatMessage
+                        <ChatMessage
                         message={{ id: 'thinking', role: 'assistant', content: '...' }}
                         isThinking
-                      />
+                        />
                     )}
-                  </div>
-                </ScrollArea>
-              </div>
-            )}
-             <ChatInputForm
+                    </>
+                )}
+                </div>
+            </ScrollArea>
+            <ChatInputForm
               onSendMessage={handleSendMessage}
               isSending={isAiResponding}
               isListening={isListening}
@@ -286,7 +279,7 @@ export default function Home() {
               transcript={transcript}
               speechEnabled={speechEnabled}
             />
-          </main>
+           </main>
         </SidebarInset>
       </div>
     </SidebarProvider>
