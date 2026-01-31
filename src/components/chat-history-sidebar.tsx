@@ -1,4 +1,4 @@
-"use![CDATA["use client";
+"use client";
 
 import * as React from "react";
 import type { ChatSession } from "@/lib/types";
